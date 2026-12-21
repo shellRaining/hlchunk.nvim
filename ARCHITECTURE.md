@@ -109,13 +109,12 @@ flowchart TD
 
 ## 关键数据流：indent 增量渲染
 
-indent mod 不重画全 buffer，而用三层 Cache 做增量（`mods/indent/init.lua`）：
+`indent` 和 `blank` 复用同一套渲染逻辑，但每个实例各自维护两份缓存（`mods/indent/init.lua`）。两个模块的缩进配置可以不同，在同一位置绘制的 extmark 也属于不同的 namespace。
 
 - `indent_cache(bufnr, line)`：每行的缩进值
 - `pos2id(bufnr, line, col)`：已存在的 extmark id，避免重复 set
-- `pos2info(bufnr, line, col)`：virt_text 内容
 
-`narrowRange` 利用 cache 跳过已渲染行；非 lazy 模式（文本变更）会清空整 buffer 缓存重画。这是性能核心，改动时务必保持缓存一致性。
+纵向滚动时，`narrowRange` 根据当前实例的缓存缩小渲染范围。非 lazy 模式（如文本变更）只清理当前实例在该 buffer 的缓存，禁用模块时清理该实例的全部缓存。
 
 ## utils 速查
 
