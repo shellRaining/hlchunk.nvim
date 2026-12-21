@@ -72,7 +72,20 @@ function ChunkMod:updatePreState(virt_text_list, row_list, virt_text_win_col_lis
     self.meta.pre_is_error = is_error
 end
 
+---@param width number
+---@param corner string
+---@param line string
+---@param arrow string
+---@return string
+local function connector(width, corner, line, arrow)
+    if width == 1 then
+        return corner
+    end
+    return corner .. line:rep(width - 2) .. arrow
+end
+
 function ChunkMod:get_chunk_data(range, virt_text_list, row_list, virt_text_win_col_list)
+    local glyphs = self.conf.chars
     local beg_blank_len = cFunc.get_indent(range.bufnr, range.start)
     local end_blank_len = cFunc.get_indent(range.bufnr, range.finish)
     local start_col
@@ -84,9 +97,7 @@ function ChunkMod:get_chunk_data(range, virt_text_list, row_list, virt_text_win_
 
     if not self.conf.straight and beg_blank_len > 0 then
         local virt_text_len = beg_blank_len - start_col
-        local beg_virt_text = self.conf.chars.left_top
-            .. self.conf.chars.horizontal_line:rep(virt_text_len - 2)
-            .. self.conf.chars.left_arrow
+        local beg_virt_text = connector(virt_text_len, glyphs.left_top, glyphs.horizontal_line, glyphs.left_arrow)
         local virt_text, virt_text_win_col = chunkHelper.calc(beg_virt_text, start_col, self.meta.leftcol)
         local char_list = fn.reverse(utf8Split(virt_text))
         vim.list_extend(virt_text_list, char_list)
@@ -97,7 +108,7 @@ function ChunkMod:get_chunk_data(range, virt_text_list, row_list, virt_text_win_
     local mid_char_nums = range.finish - range.start - 1
     vim.list_extend(row_list, rangeFromTo((range.start + 1), (range.finish - 1)))
     vim.list_extend(virt_text_win_col_list, vim.fn["repeat"]({ start_col - self.meta.leftcol }, mid_char_nums))
-    local mid = self.conf.chars.vertical_line:rep(mid_char_nums)
+    local mid = glyphs.vertical_line:rep(mid_char_nums)
     local chars
     if start_col - self.meta.leftcol < 0 then
         chars = vim.fn["repeat"]({ "" }, mid_char_nums)
@@ -115,9 +126,7 @@ function ChunkMod:get_chunk_data(range, virt_text_list, row_list, virt_text_win_
 
     if not self.conf.straight and end_blank_len > 0 then
         local virt_text_len = end_blank_len - start_col
-        local end_virt_text = self.conf.chars.left_bottom
-            .. self.conf.chars.horizontal_line:rep(virt_text_len - 2)
-            .. self.conf.chars.right_arrow
+        local end_virt_text = connector(virt_text_len, glyphs.left_bottom, glyphs.horizontal_line, glyphs.right_arrow)
         local virt_text, virt_text_win_col = chunkHelper.calc(end_virt_text, start_col, self.meta.leftcol)
         local char_list = utf8Split(virt_text)
         vim.list_extend(virt_text_list, char_list)
