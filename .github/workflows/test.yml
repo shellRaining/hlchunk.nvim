@@ -12,7 +12,9 @@ concurrency:
 jobs:
   test:
     name: Neovim ${{ matrix.nvim }}
-    runs-on: ubuntu-latest
+    # Neovim's PPA currently publishes noble packages, while ubuntu-latest
+    # can move to a newer Ubuntu release without notice.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
