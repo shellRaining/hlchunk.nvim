@@ -1,17 +1,4 @@
 return {
-    -- Keep the names used by older tree-sitter-zig releases.
-    ["Block"] = true,
-    ["ContainerDecl"] = true,
-    ["FnCallArguments"] = true,
-    ["IfStatement"] = true,
-    ["IfExpr"] = true,
-    ["SwitchExpr"] = true,
-    ["LoopStatement"] = true,
-    ["FieldInit"] = true,
-    ["InitList"] = true,
-    ["SuffixExpr"] = true,
-    ["BinaryExpr"] = true,
-
     block = true,
     block_expression = true,
     if_statement = true,
@@ -24,8 +11,6 @@ return {
     switch_expression = true,
     defer_statement = true,
     errdefer_statement = true,
-    fn_call_arguments = true,
-    init_list = true,
     function_declaration = true,
     struct_declaration = true,
     struct_initializer = true,
