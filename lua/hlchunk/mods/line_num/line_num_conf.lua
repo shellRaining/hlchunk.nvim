@@ -9,7 +9,7 @@ local BaseConf = require("hlchunk.mods.base_mod.base_conf")
 ---@overload fun(conf?: table): HlChunk.ChunkConf
 local LineNumConf = class(BaseConf, function(self, conf)
     local default_conf = {
-        style = "#806d9c",
+        style = { { fg = "#806d9c", default = true } },
         priority = 10,
         use_treesitter = false,
     }

@@ -28,7 +28,7 @@ chars = {
 },
 ```
 
-`style` 继承自 indent，因此和 indent 的颜色实际上是一样的，并且配置方式一样。详情见 [indent](./indent.md)
+`blank` 的 `style` 配置方式与 [indent](./indent.md) 相同。不设置 `style` 时，优先使用主题定义的 `HLBlank1`，否则跟随当前主题的 `Whitespace`。
 
 ## example
 

@@ -10,7 +10,7 @@
 
 ```lua
 local default_conf = {
-    style = "#806d9c",
+    style = { { fg = "#806d9c", default = true } },
     priority = 10,
     use_treesitter = false,
 }
@@ -18,7 +18,7 @@ local default_conf = {
 
 独有的配置项为 `use_treesitter`，用法和 chunk 的该项一样，详情见 [chunk](./chunk.md)
 
-和 chunk 一样，我们需要额外注意 style 这个通用配置：他只接收一个字符串，表示十六进制颜色，来表示行号的颜色
+不设置 `style` 时，行号使用主题定义的 `HLLineNum1`。如果主题没有定义这个高亮组，则使用 `#806d9c`。你也可以将 `style` 设为十六进制颜色来覆盖主题配色。
 
 ## example
 

@@ -12,8 +12,8 @@
 local default_conf = {
     priority = 15,
     style = {
-        { fg = "#806d9c" },
-        { fg = "#c21f30" },
+        { fg = "#806d9c", default = true },
+        { fg = "#c21f30", default = true },
     },
     use_treesitter = true,
     chars = {
@@ -52,7 +52,7 @@ local default_conf = {
 
 - `max_file_size` 是一个数字，默认为 `1MB`，当打开的文件大小超过这个值时，将自动关闭该 mod
 
-- `error_sign` 是一个布尔值，默认为 true，如果你使用 treesitter 来高亮代码块，当遇到错误的代码块时，它将会把 chunk 的颜色设置为枫叶红（或者你想要的其他颜色），要启用这个选项，style 应该有两个颜色， 默认的 style 为
+- `error_sign` 默认为 `true`。启用 Tree-sitter 后，普通代码块使用 `HLChunk1`，有语法错误的代码块使用 `HLChunk2`。你可以分别指定这两种颜色：
 
   ```lua
   style = {
@@ -69,7 +69,7 @@ local default_conf = {
 
 对于通用的配置（在 [README](../../README.zh-CN.md) 中有提到），仅有部分需要特别注意：
 
-- `style` 是一个字符串或者 Lua 表。如果是字符串，必须是一个 RGB 十六进制字符串。如果是一个表，接收一到两个表示十六进制颜色的字符串，如果只有一个颜色，那么只会使用一个颜色来渲染 chunk，如果有两个颜色，那么会使用两个颜色来渲染 chunk，第一个颜色用来渲染正常的 chunk，第二个颜色用来渲染错误的 chunk。
+- `style` 可以是十六进制颜色、颜色列表或高亮配置列表。不设置时，hlchunk 会保留主题定义的 `HLChunk1` 和 `HLChunk2`，只为主题没定义的高亮组提供默认颜色。你在 `style` 中指定的颜色会覆盖主题配色，除非在对应项中加上 `default = true`。
 
 除此之外，还可以使用这样的配置来动态的切换 chunk 的颜色，这是为了解决[这个 issue](https://github.com/shellRaining/hlchunk.nvim/issues/46)
 

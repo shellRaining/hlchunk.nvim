@@ -28,7 +28,7 @@ chars = {
 },
 ```
 
-`style` inherits from indent, so the color is actually the same as indent and the configuration method is the same. See indent for [details](./indent.md).
+`blank` accepts the same `style` options as [indent](./indent.md). If you omit `style`, it uses your colorscheme's `HLBlank1` or falls back to `Whitespace`.
 
 ## example
 

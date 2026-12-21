@@ -12,8 +12,8 @@ The default configuration of this mod is as follows:
 local default_conf = {
     priority = 15,
     style = {
-        { fg = "#806d9c" },
-        { fg = "#c21f30" },
+        { fg = "#806d9c", default = true },
+        { fg = "#c21f30", default = true },
     },
     use_treesitter = true,
     chars = {
@@ -52,7 +52,7 @@ The unique configuration options are `use_treesitter`, `chars`, `textobject`, `m
 
 - `max_file_size` is a number, with a default of `1MB`. When the size of the opened file exceeds this value, the mod will be automatically turned off.
 
-- `error_sign` is a boolean value, which is true by default. If you use treesitter to highlight code blocks, when there is an error in the code block, it will set the color of the chunk to maple red (or another color of your choice). To enable this option, the style should have two colors, and the default style is:
+- `error_sign` defaults to `true`. With Tree-sitter enabled, chunks with syntax errors use `HLChunk2` instead of `HLChunk1`. To set both colors yourself:
 
   ```lua
   style = {
@@ -69,7 +69,7 @@ The unique configuration options are `use_treesitter`, `chars`, `textobject`, `m
 
 For the general configurations (mentioned in the [README](../../README.md)), only a few need special attention:
 
-- `style` is a string or a Lua table. If it is a string, it must be a hexadecimal RGB string. If it is a table, it accepts one or two strings representing hexadecimal colors. If table only contain one item, only one color will be used to render the chunk. If there are two, the first color will be used to render the normal chunk, and the second color will be used to render the erroneous chunk.
+- `style` accepts a hex color, a list of colors, or a list of highlight definitions. If you omit it, hlchunk keeps `HLChunk1` and `HLChunk2` from your colorscheme and supplies a default for each missing group. A color you set in `style` overrides the colorscheme unless you include `default = true` in that entry.
 
 In addition, you can use the following configuration to dynamically switch the color of the chunk, which is to solve this [issue](https://github.com/shellRaining/hlchunk.nvim/issues/46):
 

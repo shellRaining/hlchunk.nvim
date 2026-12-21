@@ -23,8 +23,8 @@ local ChunkConf = class(BaseConf, function(self, conf)
     local default_conf = {
         priority = 15,
         style = {
-            { fg = "#806d9c" },
-            { fg = "#c21f30" },
+            { fg = "#806d9c", default = true },
+            { fg = "#c21f30", default = true },
         },
         use_treesitter = true,
         chars = {
