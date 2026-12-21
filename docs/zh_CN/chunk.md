@@ -17,6 +17,7 @@ local default_conf = {
     },
     use_treesitter = true,
     chars = {
+        left_arrow = "─",
         horizontal_line = "─",
         vertical_line = "│",
         left_top = "╭",
@@ -38,8 +39,9 @@ local default_conf = {
 - `use_treesitter` 是用来控制是否使用 treesitter 来高亮代码块，默认为 true。
   如果该项被设置为 true，他是通过自底向上的查找树的节点，直至找到匹配的节点类型，以此获取相应的 chunk 范围的。而如果设置为 false，将使用 vim 的 `searchpair` 来查找最近的相邻大括号来推断位置（也因此导致 Python 等脚本语言无法正常使用该 mod）
 
-- `chars` 是一个表，其中的字符用来指示用哪些字符来渲染 chunk，这个表中包含五个部分
+- `chars` 是一个表，其中的字符用来指示用哪些字符来渲染 chunk，这个表中包含六个部分
 
+  - `left_arrow`：顶部连接符靠近代码一端的字符（默认为 `─`）。设置 `straight = true` 时不使用此字符。
   - horizontal_line
   - vertical_line
   - left_top
@@ -98,6 +100,7 @@ chunk = {
 ```lua
 chunk = {
     chars = {
+        left_arrow = "─",
         horizontal_line = "─",
         vertical_line = "│",
         left_top = "╭",
@@ -115,6 +118,7 @@ chunk = {
 ```lua
 chunk = {
     chars = {
+        left_arrow = "─",
         horizontal_line = "─",
         vertical_line = "│",
         left_top = "┌",

@@ -17,6 +17,7 @@ local default_conf = {
     },
     use_treesitter = true,
     chars = {
+        left_arrow = "─",
         horizontal_line = "─",
         vertical_line = "│",
         left_top = "╭",
@@ -38,8 +39,9 @@ The unique configuration options are `use_treesitter`, `chars`, `textobject`, `m
 - `use_treesitter` is used to control whether to use treesitter to highlight code blocks. The default is true.
   If this field is set to true, it finds the matching node type by searching the tree nodes from bottom to top to obtain the corresponding chunk range. If set to false, it will use Vim's `searchpair` to find the nearest braces to infer the position (which is why it cannot be used normally in scripting languages like Python). And after `v1.2.1`, it's no longer recommended to use `treesitter` to get indent.
 
-- `chars` is a table, where the characters in it are used to render the chunk. This table contains five parts:
+- `chars` is a table, where the characters in it are used to render the chunk. This table contains six parts:
 
+  - `left_arrow`: the last character of the top connector, next to the code (default: `─`). It is not used when `straight = true`.
   - horizontal_line
   - vertical_line
   - left_top
@@ -94,6 +96,7 @@ The following is the default chunk style, Its configuration is:
 ```lua
 chunk = {
     chars = {
+        left_arrow = "─",
         horizontal_line = "─",
         vertical_line = "│",
         left_top = "╭",
@@ -111,6 +114,7 @@ chunk = {
 ```lua
 chunk = {
     chars = {
+        left_arrow = "─",
         horizontal_line = "─",
         vertical_line = "│",
         left_top = "┌",
