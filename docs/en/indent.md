@@ -11,7 +11,7 @@ The default configuration of this mod is as follows:
 ```lua
 local default_conf = {
     priority = 10,
-    style = { vim.api.nvim_get_hl(0, { name = "Whitespace" }) },
+    style = { { link = "Whitespace", default = true } },
     use_treesitter = false,
     chars = { "│" },
     ahead_lines = 5,
@@ -58,7 +58,7 @@ When rendering, the first level will use the first character, the second level w
   
 
 
-Like chunk, we also need to pay extra attention to the common configuration style:
+If you omit `style`, indent uses `HLIndent1` from your colorscheme, or `Whitespace` if the group is missing. An explicit `style` overrides the colorscheme.
 
 - Here, style is a RGB string or a table. If it is a string, all indent lines will be rendered in this color. If it is a table, it can be written in two ways:
 

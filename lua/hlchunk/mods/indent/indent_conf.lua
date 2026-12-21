@@ -17,7 +17,7 @@ local BaseConf = require("hlchunk.mods.base_mod.base_conf")
 local IndentConf = class(BaseConf, function(self, conf)
     ---@type HlChunk.IndentConf
     local default_conf = {
-        style = { vim.api.nvim_get_hl(0, { name = "Whitespace" }) },
+        style = { { link = "Whitespace", default = true } },
         priority = 10,
         use_treesitter = false,
         chars = { "│" },

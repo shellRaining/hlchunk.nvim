@@ -11,7 +11,7 @@
 ```lua
 local default_conf = {
     priority = 10,
-    style = { vim.api.nvim_get_hl(0, { name = "Whitespace" }) },
+    style = { { link = "Whitespace", default = true } },
     use_treesitter = false,
     chars = { "│" },
     ahead_lines = 5,
@@ -57,7 +57,7 @@ local default_conf = {
   ```
 
 
-和 chunk 一样，我们需要额外注意 style 这个通用配置：
+不设置 `style` 时，缩进线使用主题定义的 `HLIndent1`。如果主题没有定义这个高亮组，缩进线会跟随当前主题的 `Whitespace`。手动指定 `style` 可以覆盖主题配色。
 
 - 这里的 `style` 是一个 RGB 字符串或者一个表。如果是字符串，那么所有的缩进线将会采用这一种颜色来渲染，如果是表，可以有这两种写法：
 
