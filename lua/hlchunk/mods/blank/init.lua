@@ -1,12 +1,11 @@
 local IndentMod = require("hlchunk.mods.indent")
 local BlankConf = require("hlchunk.mods.blank.blank_conf")
 local class = require("hlchunk.utils.class")
-local cFunc = require("hlchunk.utils.cFunc")
 
 local api = vim.api
 local fn = vim.fn
 
-local constuctor = function(self, conf, meta)
+local constructor = function(self, conf, meta)
     local default_meta = {
         name = "blank",
         augroup_name = "hlchunk_blank",
@@ -19,54 +18,46 @@ local constuctor = function(self, conf, meta)
 end
 
 ---@class HlChunk.BlankMod: HlChunk.IndentMod
----@overload fun(conf?: HlChunk.UserIndentConf, meta?: HlChunk.MetaInfo): HlChunk.IndentMod
-local BlankMod = class(IndentMod, constuctor)
+---@overload fun(conf?: HlChunk.UserBlankConf, meta?: HlChunk.MetaInfo): HlChunk.BlankMod
+local BlankMod = class(IndentMod, constructor)
 
-function BlankMod:renderLeader(bufnr, index, offset, shadow_char_num, row_opts)
-    if offset == 0 then
-        return
+---@param range HlChunk.Scope
+---@return HlChunk.RenderInfo[]
+function BlankMod:calcRenderInfo(range)
+    local sw, leftcol = self.meta.shiftwidth, self.meta.leftcol
+    local chars, styles = self.conf.chars, self.meta.hl_name_list
+    local result = {}
+    if sw <= 0 or #chars == 0 or #styles == 0 then
+        return result
     end
 
-    local leaderChar = self.conf.chars[(shadow_char_num - 1) % #self.conf.chars + 1]
-    local leaderTextStyle = self.meta.hl_name_list[(shadow_char_num - 1) % #self.meta.hl_name_list + 1]
-    local leaderText = ""
-    for _ = 1, offset do
-        leaderText = leaderText .. leaderChar
+    local widths = {}
+    for i, char in ipairs(chars) do
+        widths[i] = math.max(1, fn.strdisplaywidth(char))
     end
-    row_opts.virt_text = { { leaderText, leaderTextStyle } }
-    api.nvim_buf_set_extmark(bufnr, self.meta.ns_id, index - 1, 0, row_opts)
-end
 
-function BlankMod:renderLine(bufnr, index, blankLen)
-    local row_opts = {
-        virt_text_pos = "overlay",
-        hl_mode = "combine",
-        priority = self.conf.priority,
-    }
-    local leftcol = fn.winsaveview().leftcol --[[@as number]]
-    local sw = cFunc.get_sw(bufnr)
-    local render_char_num, offset, shadow_char_num = cFunc.calc(blankLen, leftcol, sw)
+    for lnum = range.start, range.finish do
+        local indent = self.indent_cache:get(range.bufnr, lnum) or 0
 
-    self:renderLeader(bufnr, index, offset, shadow_char_num, row_opts)
-    for i = 1, render_char_num do
-        local char = self.conf.chars[(i - 1 + shadow_char_num) % #self.conf.chars + 1]
-        local text = ""
-        for _ = 1, sw do
-            text = text .. char
+        -- Clip each level to the visible part of the indent, not the whole shiftwidth.
+        local start = leftcol
+        while start < indent do
+            local level = math.floor(start / sw)
+            local stop = math.min((level + 1) * sw, indent)
+            local width = stop - start
+            local idx = level % #chars + 1
+            local size = widths[idx]
+            local text = chars[idx]:rep(math.floor(width / size)) .. (" "):rep(width % size)
+            result[#result + 1] = {
+                lnum = lnum,
+                virt_text_win_col = start - leftcol,
+                virt_text = { { text, styles[level % #styles + 1] } },
+                level = level + 1,
+            }
+            start = stop
         end
-        local style = self.meta.hl_name_list[(i - 1 + shadow_char_num) % #self.meta.hl_name_list + 1]
-        row_opts.virt_text = { { text, style } }
-        row_opts.virt_text_win_col = offset + (i - 1) * sw
-
-        -- when use treesitter, without this judge, when paste code will over render
-        if row_opts.virt_text_win_col < 0 or row_opts.virt_text_win_col >= cFunc.get_indent(bufnr, index - 1) then
-            -- if the len of the line is 0, and have leftcol, we should draw it indent by context
-            if api.nvim_buf_get_lines(bufnr, index - 1, index, false)[1] ~= "" then
-                return
-            end
-        end
-        api.nvim_buf_set_extmark(bufnr, self.meta.ns_id, index - 1, 0, row_opts)
     end
+    return result
 end
 
 return BlankMod

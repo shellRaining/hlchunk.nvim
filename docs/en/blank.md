@@ -2,7 +2,7 @@
 
 ## what blank be used for
 
-Our code indentation generally consists of spaces or tabs. Therefore, we can customize the blank spaces, such as adding special characters to indicate a space, or adding background colors to achieve rainbow effects. Essentially, this mod inherits from indent and only rewrites the render method.
+`blank` fills the indentation before the first character of code. Each indentation level can have its own character and background color. With `shiftwidth = 4`, six spaces use four cells of the first style and two of the second. If `indent` is also enabled, its guides appear on top by default.
 
 ## config
 
@@ -15,7 +15,7 @@ local default_conf = {
 }
 ```
 
-`chars` is a Lua table whose characters are used to indicate how to render blank characters. You can set it like this to use the characters cyclically (although this setting does not look very good):
+`chars` is a list of characters that cycle by indentation level. Use a list even for one character, e.g. `chars = { "·" }`. Tabs use their display width.
 
 ```lua
 chars = {
@@ -38,11 +38,9 @@ Here is the default blank style:
 
 ```lua
 blank = {
+    enable = true,
     chars = {
         "․",
-    },
-    style = {
-        { vim.fn.synIDattr(vim.fn.synIDtrans(vim.fn.hlID("Whitespace")), "fg", "gui"), "" },
     },
 },
 ```
