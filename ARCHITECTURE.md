@@ -55,7 +55,7 @@ flowchart TD
     ENABLE --> SR["shouldRender(0)<br/>判定是否渲染<br/>buf 有效 / filetype / shiftwidth / buftype"]
     ENABLE --> RENDER["render(scope)<br/>子类实现具体绘制；基类默认只 clear"]
     ENABLE --> CREATEAU["createAutocmd()<br/>注册 augroup 与事件回调"]
-    ENABLE --> CREATECMD["createUsercmd()<br/>生成 :EnableHLXxx / :DisableHLXxx"]
+    ENABLE --> CREATECMD["createUsercmd()<br/>生成 :EnableHLXxx / :DisableHLXxx / :ToggleHLXxx"]
 
     DISABLE["disable()"]
     DISABLE --> CLEARNS["clear namespace"]
