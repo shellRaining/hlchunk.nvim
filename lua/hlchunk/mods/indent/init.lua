@@ -26,6 +26,10 @@ local constructor = function(self, conf, meta)
     BaseMod.init(self, conf, meta)
     self.meta = vim.tbl_deep_extend("force", default_meta, meta or {})
     self.conf = IndentConf(conf)
+
+    -- Blank inherits this renderer but uses its own namespace and indent settings.
+    self.indent_cache = Cache("bufnr", "line")
+    self.pos2id = Cache("bufnr", "line", "col")
 end
 
 ---@class HlChunk.RenderInfo
@@ -37,23 +41,24 @@ end
 ---@class HlChunk.IndentMod : HlChunk.BaseMod
 ---@field conf HlChunk.IndentConf
 ---@field meta HlChunk.IndentMetaInfo
+---@field private indent_cache HlChunk.Cache
+---@field private pos2id HlChunk.Cache
 ---@field render fun(self: HlChunk.IndentMod, range: HlChunk.Scope, opts: {lazy: boolean})
 ---@field calcRenderInfo fun(self: HlChunk.IndentMod, range: HlChunk.Scope): HlChunk.RenderInfo
 ---@field setmark function
 ---@overload fun(conf?: HlChunk.UserIndentConf, meta?: HlChunk.MetaInfo): HlChunk.IndentMod
 local IndentMod = class(BaseMod, constructor)
 
-local indent_cache = Cache("bufnr", "line")
-local pos2info = Cache("bufnr", "line", "col")
-local pos2id = Cache("bufnr", "line", "col")
-
 function IndentMod:disable()
-    pos2info:clear()
-    pos2id:clear()
+    self.indent_cache:clear()
+    self.pos2id:clear()
     BaseMod.disable(self)
 end
 
-local function narrowRange(range)
+---@param range HlChunk.Scope
+---@param indent_cache HlChunk.Cache
+---@return HlChunk.Scope
+local function narrowRange(range, indent_cache)
     local start = range.start
     local finish = range.finish
     for i = start, finish do
@@ -74,13 +79,14 @@ end
 function IndentMod:calcRenderInfo(range)
     local conf = self.conf
     local meta = self.meta
+    local indent_cache = self.indent_cache
     local char_num = #conf.chars
     local style_num = #meta.hl_name_list
     local leftcol = meta.leftcol
     local sw = meta.shiftwidth
     local render_info = {}
     for lnum = range.start, range.finish do
-        local blankLen = indent_cache:get(range.bufnr, lnum) --[[@as string]]
+        local blankLen = indent_cache:get(range.bufnr, lnum) --[[@as number]]
         local render_char_num, offset, shadow_char_num = indentHelper.calc(blankLen, leftcol, sw)
         for i = 1, render_char_num do
             local win_col = offset + (i - 1) * sw
@@ -99,7 +105,7 @@ function IndentMod:calcRenderInfo(range)
 end
 
 function IndentMod:setmark(bufnr, render_info)
-    -- render
+    local pos2id = self.pos2id
     local row_opts = {
         virt_text_pos = "overlay",
         hl_mode = "combine",
@@ -117,17 +123,21 @@ end
 
 function IndentMod:render(range, opts)
     opts = opts or { lazy = false }
+    -- The initial render uses 0 for the current buffer; scroll events use its actual id.
+    if range.bufnr == 0 then
+        range = Scope(api.nvim_get_current_buf(), range.start, range.finish)
+    end
     local bufnr = range.bufnr
     local conf = self.conf
+    local indent_cache = self.indent_cache
 
     if not opts.lazy then
         self:clear({ bufnr = bufnr, start = 0, finish = api.nvim_buf_line_count(bufnr) - 1 })
         indent_cache:clear(bufnr)
-        pos2id:clear(bufnr)
-        pos2info:clear(bufnr)
+        self.pos2id:clear(bufnr)
     end
 
-    local narrowed_range = narrowRange(range)
+    local narrowed_range = narrowRange(range, indent_cache)
     local retcode, rows_indent = indentHelper.get_rows_indent(narrowed_range, {
         use_treesitter = conf.use_treesitter,
         virt_indent = true,
@@ -144,9 +154,6 @@ function IndentMod:render(range, opts)
         indent_cache:set(bufnr, lnum, indent)
     end
     local render_info = self:calcRenderInfo(narrowed_range)
-    for _, v in pairs(render_info) do
-        pos2info:set(range.bufnr, v.lnum, v.virt_text_win_col, v.virt_text)
-    end
     for _, filter in ipairs(self.conf.filter_list) do
         render_info = vim.tbl_filter(filter, render_info)
     end
