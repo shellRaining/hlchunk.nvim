@@ -41,10 +41,10 @@ end
 ---@class HlChunk.IndentMod : HlChunk.BaseMod
 ---@field conf HlChunk.IndentConf
 ---@field meta HlChunk.IndentMetaInfo
----@field private indent_cache HlChunk.Cache
+---@field protected indent_cache HlChunk.Cache
 ---@field private pos2id HlChunk.Cache
 ---@field render fun(self: HlChunk.IndentMod, range: HlChunk.Scope, opts: {lazy: boolean})
----@field calcRenderInfo fun(self: HlChunk.IndentMod, range: HlChunk.Scope): HlChunk.RenderInfo
+---@field calcRenderInfo fun(self: HlChunk.IndentMod, range: HlChunk.Scope): HlChunk.RenderInfo[]
 ---@field setmark function
 ---@overload fun(conf?: HlChunk.UserIndentConf, meta?: HlChunk.MetaInfo): HlChunk.IndentMod
 local IndentMod = class(BaseMod, constructor)
@@ -149,8 +149,15 @@ function IndentMod:render(range, opts)
         return
     end
 
-    -- get render_info and process it
+    -- With 'list' and no tab entry, a tab displays as ^I. Neither renderer may draw over code.
+    local short_tabs = vim.wo.list and not vim.opt.listchars:get().tab
     for lnum, indent in pairs(rows_indent) do
+        if short_tabs and indent > 0 then
+            local prefix = cFunc.get_line(bufnr, lnum):match("^[ \t]*")
+            if prefix and prefix:find("\t", 1, true) then
+                indent = math.min(indent, fn.strdisplaywidth(prefix))
+            end
+        end
         indent_cache:set(bufnr, lnum, indent)
     end
     local render_info = self:calcRenderInfo(narrowed_range)
@@ -201,7 +208,7 @@ function IndentMod:createAutocmd()
         { events = { "User" }, pattern = "WinScrolledX", opts = { lazy = false } },
         { events = { "User" }, pattern = "WinScrolledY", opts = { lazy = true } },
         { events = { "TextChanged", "TextChangedI", "BufWinEnter" }, opts = { lazy = false } },
-        { events = { "OptionSet" }, pattern = "list,shiftwidth,tabstop,expandtab", opts = { lazy = false } },
+        { events = { "OptionSet" }, pattern = "list,listchars,shiftwidth,tabstop,expandtab", opts = { lazy = false } },
     }
 
     for _, cmd in ipairs(autocommands) do

@@ -85,6 +85,10 @@ local function connector(width, corner, line, arrow)
 end
 
 function ChunkMod:get_chunk_data(range, virt_text_list, row_list, virt_text_win_col_list)
+    -- enable() passes an empty range to clear the initial highlight.
+    if range.finish < range.start then
+        return
+    end
     local glyphs = self.conf.chars
     local beg_blank_len = cFunc.get_indent(range.bufnr, range.start)
     local end_blank_len = cFunc.get_indent(range.bufnr, range.finish)
