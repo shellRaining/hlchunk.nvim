@@ -14,8 +14,7 @@ local constuctor = function(self, conf, meta)
         ns_id = api.nvim_create_namespace("blank"),
     }
 
-    IndentMod.init(self, conf, meta)
-    self.meta = vim.tbl_deep_extend("force", default_meta, meta or {})
+    IndentMod.init(self, conf, vim.tbl_deep_extend("force", default_meta, meta or {}))
     self.conf = BlankConf(conf)
 end
 
