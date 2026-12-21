@@ -134,14 +134,22 @@ function BaseMod:createUsercmd()
         result = result:gsub("^%l", string.upper)
         return result
     end
-    api.nvim_create_user_command("EnableHL" .. underscore_to_camel_case(self.meta.name), function()
+    local suffix = "HL" .. underscore_to_camel_case(self.meta.name)
+    api.nvim_create_user_command("Enable" .. suffix, function()
         if not self.conf.enable then
             self:enable()
         end
     end, {})
-    api.nvim_create_user_command("DisableHL" .. underscore_to_camel_case(self.meta.name), function()
+    api.nvim_create_user_command("Disable" .. suffix, function()
         if self.conf.enable then
             self:disable()
+        end
+    end, {})
+    api.nvim_create_user_command("Toggle" .. suffix, function()
+        if self.conf.enable then
+            self:disable()
+        else
+            self:enable()
         end
     end, {})
 end

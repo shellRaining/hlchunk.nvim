@@ -155,8 +155,17 @@ vim.bo.shiftwidth = xxx
 
 ## 用户指令
 
-有时候（比如性能原因），你可能想要手动关闭某个 mod，可以遵循下面的规则：输入 `DisableHLxxxx`，其中把 `xxxx` 替换为你想要关闭的 mod 名称，比如关闭 `chunk`，你可以输入 `DisableHLchunk`。
+只有在 `setup()` 中启用的模块才会注册以下命令。命令对所有 buffer 生效。用命令关闭模块后，仍然可以通过命令重新开启。
 
-同理开启某个 mod，输入 `EnableHLxxxx`。
+| 模块 | 开启 | 关闭 | 切换 |
+| --- | --- | --- | --- |
+| `chunk` | `:EnableHLChunk` | `:DisableHLChunk` | `:ToggleHLChunk` |
+| `indent` | `:EnableHLIndent` | `:DisableHLIndent` | `:ToggleHLIndent` |
+| `blank` | `:EnableHLBlank` | `:DisableHLBlank` | `:ToggleHLBlank` |
+| `line_num` | `:EnableHLLineNum` | `:DisableHLLineNum` | `:ToggleHLLineNum` |
 
-不过对于在 `enable` 为 `false` 的 mod，插件本身不会为其创建一个 user command（因为没有必要）
+比如，可以用同一个快捷键开启和关闭代码块高亮：
+
+```lua
+vim.keymap.set("n", "<leader>uc", "<cmd>ToggleHLChunk<CR>", { desc = "切换代码块高亮" })
+```
