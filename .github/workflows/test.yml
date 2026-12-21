@@ -12,8 +12,6 @@ concurrency:
 jobs:
   test:
     name: Neovim ${{ matrix.nvim }}
-    # Neovim's PPA currently publishes noble packages, while ubuntu-latest
-    # can move to a newer Ubuntu release without notice.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -24,16 +22,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install neovim
+      - name: Install official Neovim build
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NVIM_TAG: ${{ matrix.nvim }}
         run: |
-          sudo add-apt-repository ppa:neovim-ppa/stable -y
-          sudo apt-get update
-          if [ "${{ matrix.nvim }}" = "nightly" ]; then
-            sudo add-apt-repository ppa:neovim-ppa/unstable -y
-            sudo apt-get update
-          fi
-          sudo apt-get install -y neovim
-          nvim --version | head -3
+          archive=nvim-linux-x86_64.tar.gz
+          digest=$(gh api "repos/neovim/neovim/releases/tags/$NVIM_TAG" \
+            --jq '.assets[] | select(.name == "nvim-linux-x86_64.tar.gz") | .digest')
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/neovim/neovim/releases/download/$NVIM_TAG/$archive" -o "$archive"
+          echo "${digest#sha256:}  $archive" | sha256sum --check
+          tar -xzf "$archive"
+          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Check Neovim version
+        run: |
+          nvim --version
+          nvim --headless -u NONE -i NONE -c "if !has('nvim-0.10') | cquit 1 | endif" -c 'qa!'
 
       - name: Cache vendor
         uses: actions/cache@v4
