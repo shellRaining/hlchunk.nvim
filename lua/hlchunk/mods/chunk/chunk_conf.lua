@@ -1,17 +1,21 @@
 local class = require("hlchunk.utils.class")
 local BaseConf = require("hlchunk.mods.base_mod.base_conf")
 
+---@class HlChunk.Textobject
+---@field keymap string
+---@field desc? string
+
 ---@class HlChunk.UserChunkConf : HlChunk.UserBaseConf
 ---@field use_treesitter? boolean
 ---@field chars? table<string, string>
----@field textobject? { keymap: string, desc: string }
+---@field textobject? string|HlChunk.Textobject
 ---@field max_file_size? number
 ---@field error_sign? boolean
 
 ---@class HlChunk.ChunkConf : HlChunk.BaseConf
 ---@field use_treesitter boolean
 ---@field chars table<string, string>
----@field textobject { keymap: string, desc: string }
+---@field textobject string|HlChunk.Textobject
 ---@field max_file_size number
 ---@field error_sign boolean
 ---@field duration number
@@ -33,7 +37,7 @@ local ChunkConf = class(BaseConf, function(self, conf)
             left_bottom = "╰",
             right_arrow = ">",
         },
-        textobject = {},
+        textobject = "",
         max_file_size = 1024 * 1024,
         error_sign = true,
         duration = 200,

@@ -45,7 +45,16 @@ local default_conf = {
   - left_bottom
   - right_arrow
 
-- `textobject` 是一个字符串，默认没有值。他用来表示想要用哪些字符来表示 textobject，比如我使用的就是 `ic`，意为 `inner chunk`，你也可以修改为其他顺手的字符
+- `textobject` 默认不绑定按键。设置 `textobject = "ic"` 后，可以用 `vic` 选中当前代码块，或用 `yic` 复制。如果想让 which-key 等插件显示按键说明，也可以传入一个 Lua 表，`desc` 可省略：
+
+  ```lua
+  textobject = {
+      keymap = "ic",
+      desc = "选中当前代码块",
+  },
+  ```
+
+  按键只在启用 `chunk` 的 buffer 中生效，已有的局部映射优先。关闭 `chunk` 或切换到被排除的文件类型时，只移除 hlchunk 自己设置的映射。
 
 - `max_file_size` 是一个数字，默认为 `1MB`，当打开的文件大小超过这个值时，将自动关闭该 mod
 

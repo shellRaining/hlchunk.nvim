@@ -237,28 +237,51 @@ function ChunkMod:createAutocmd()
             end
         end,
     })
-    api.nvim_create_autocmd("Filetype", {
-        group = self.meta.augroup_name,
-        callback = function()
-            -- chunk_mod can use text object, so add a new function extra to handle it
-            local ft = vim.bo[0].filetype
-            if not self.conf.exclude_filetypes[ft] then
-                self:extra()
-            end
-        end,
-    })
+    self:setupTextobject()
 end
 
-function ChunkMod:extra()
-    local textobject = self.conf.textobject
-    local keymap = textobject.keymap
-    local desc = textobject.desc
+-- A new setup() replaces the mod instance but reuses its augroup.
+local textobject_callbacks = {} ---@type table<string, fun()>
 
-    if not keymap then
+---@param bufnr integer
+---@param callback fun()
+local function remove_textobject(bufnr, callback)
+    for _, mode in ipairs({ "x", "o" }) do
+        for _, mapping in ipairs(api.nvim_buf_get_keymap(bufnr, mode)) do
+            -- Leave user mappings alone, including replacements made after setup().
+            if mapping.callback == callback then
+                vim.keymap.del(mode, mapping.lhs, { buffer = bufnr })
+            end
+        end
+    end
+end
+
+---@param group string
+local function clear_textobjects(group)
+    local callback = textobject_callbacks[group]
+    if callback then
+        for _, bufnr in ipairs(api.nvim_list_bufs()) do
+            remove_textobject(bufnr, callback)
+        end
+        textobject_callbacks[group] = nil
+    end
+end
+
+function ChunkMod:clearAutocmd()
+    clear_textobjects(self.meta.augroup_name)
+    BaseMod.clearAutocmd(self)
+end
+
+function ChunkMod:setupTextobject()
+    clear_textobjects(self.meta.augroup_name)
+    local textobject = self.conf.textobject
+    local keymap = type(textobject) == "string" and textobject or textobject.keymap
+    if not keymap or keymap == "" then
         return
     end
+    local desc = type(textobject) == "table" and textobject.desc or nil
 
-    vim.keymap.set({ "x", "o" }, keymap, function()
+    local function select_chunk()
         local pos = api.nvim_win_get_cursor(0)
         local retcode, cur_chunk_range = chunkHelper.get_chunk_range({
             pos = { bufnr = 0, row = pos[1] - 1, col = pos[2] },
@@ -278,7 +301,35 @@ function ChunkMod:extra()
         api.nvim_win_set_cursor(0, { s_row, 0 })
         vim.cmd("normal! V")
         api.nvim_win_set_cursor(0, { e_row, 0 })
-    end, { desc = desc, buffer = true })
+    end
+
+    local function sync(bufnr)
+        if not api.nvim_buf_is_loaded(bufnr) then
+            return
+        end
+        if not self:shouldRender(bufnr) then
+            remove_textobject(bufnr, select_chunk)
+            return
+        end
+        api.nvim_buf_call(bufnr, function()
+            for _, mode in ipairs({ "x", "o" }) do
+                if fn.maparg(keymap, mode, false, true).buffer ~= 1 then
+                    vim.keymap.set(mode, keymap, select_chunk, { buffer = bufnr, desc = desc })
+                end
+            end
+        end)
+    end
+
+    textobject_callbacks[self.meta.augroup_name] = select_chunk
+    api.nvim_create_autocmd({ "FileType", "BufWinEnter" }, {
+        group = self.meta.augroup_name,
+        callback = function(event)
+            sync(event.buf)
+        end,
+    })
+    for _, bufnr in ipairs(api.nvim_list_bufs()) do
+        sync(bufnr)
+    end
 end
 
 return ChunkMod

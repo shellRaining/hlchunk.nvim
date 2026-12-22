@@ -23,7 +23,7 @@ local default_conf = {
         left_bottom = "╰",
         right_arrow = ">",
     },
-    textobject = {},
+    textobject = "",
     max_file_size = 1024 * 1024,
     error_sign = true,
     -- animation related
@@ -45,7 +45,7 @@ The unique configuration options are `use_treesitter`, `chars`, `textobject`, `m
   - left_bottom
   - right_arrow
 
-- `textobject` is a table, which is empty by default. This table contains two keys, `keymap` which triggers the textobject, and `desc` useful if you use a plugin like which-key, for instance this can be setup as follows:
+- `textobject` is disabled by default. Set `textobject = "ic"` to select a chunk with `vic` or yank it with `yic`. To add a description for tools such as which-key, use a table with `keymap` and an optional `desc`:
 
   ```lua
   textobject = {
@@ -53,6 +53,8 @@ The unique configuration options are `use_treesitter`, `chars`, `textobject`, `m
       desc = "inner chunk",
   },
   ```
+
+  The mapping is buffer-local and only active in buffers where `chunk` is enabled. Existing buffer-local mappings take precedence. Disabling `chunk` or switching to an excluded filetype removes only hlchunk's mappings.
 
 - `max_file_size` is a number, with a default of `1MB`. When the size of the opened file exceeds this value, the mod will be automatically turned off.
 
