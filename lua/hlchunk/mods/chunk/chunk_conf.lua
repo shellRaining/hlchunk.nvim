@@ -1,10 +1,14 @@
 local class = require("hlchunk.utils.class")
 local BaseConf = require("hlchunk.mods.base_mod.base_conf")
 
+---@class HlChunk.Textobject
+---@field keymap string
+---@field desc? string
+
 ---@class HlChunk.UserChunkConf : HlChunk.UserBaseConf
 ---@field use_treesitter? boolean
 ---@field chars? table<string, string>
----@field textobject? string
+---@field textobject? string|HlChunk.Textobject
 ---@field max_file_size? number
 ---@field error_sign? boolean
 ---@field straight? boolean
@@ -12,7 +16,7 @@ local BaseConf = require("hlchunk.mods.base_mod.base_conf")
 ---@class HlChunk.ChunkConf : HlChunk.BaseConf
 ---@field use_treesitter boolean
 ---@field chars table<string, string>
----@field textobject string
+---@field textobject string|HlChunk.Textobject
 ---@field max_file_size number
 ---@field error_sign boolean
 ---@field duration number

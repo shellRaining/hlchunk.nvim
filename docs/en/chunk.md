@@ -48,7 +48,16 @@ The unique configuration options are `use_treesitter`, `chars`, `textobject`, `m
   - left_bottom
   - right_arrow
 
-- `textobject` is a string, which is empty by default. It is used to specify which string to use to represent the textobject. For example, I use `ic`, which stands for `inner chunk`, and you can modify it to other convenient characters.
+- `textobject` is disabled by default. Set `textobject = "ic"` to select a chunk with `vic` or yank it with `yic`. To add a description for tools such as which-key, use a table with `keymap` and an optional `desc`:
+
+  ```lua
+  textobject = {
+      keymap = "ic",
+      desc = "inner chunk",
+  },
+  ```
+
+  The mapping is buffer-local and only active in buffers where `chunk` is enabled. Existing buffer-local mappings take precedence. Disabling `chunk` or switching to an excluded filetype removes only hlchunk's mappings.
 
 - `max_file_size` is a number, with a default of `1MB`. When the size of the opened file exceeds this value, the mod will be automatically turned off.
 
