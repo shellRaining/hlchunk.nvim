@@ -20,6 +20,8 @@ local default_conf = {
 
 不设置 `style` 时，行号使用主题定义的 `HLLineNum1`。如果主题没有定义这个高亮组，则使用 `#806d9c`。你也可以将 `style` 设为十六进制颜色来覆盖主题配色。
 
+开启 `cursorline`，并让 `cursorlineopt` 包含 `number` 或设为 `both`，当前行号就会沿用 Neovim 的 `CursorLineNr` 高亮，代码块内的其他行号仍使用 `line_num` 的样式。多个窗口显示同一个 buffer 时，高亮跟随当前活动窗口。
+
 ## example
 
 下面是默认的 line_num 样式

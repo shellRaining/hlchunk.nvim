@@ -20,6 +20,8 @@ The unique configuration item is use_treesitter, which works the same as the sam
 
 If you omit `style`, hlchunk uses your colorscheme's `HLLineNum1` or falls back to `#806d9c`. Set `style` to a hex color to override the colorscheme.
 
+Enable `cursorline` and include `number` in `cursorlineopt` (or use `both`) to keep Neovim's `CursorLineNr` color on the current line. The rest of the block keeps the `line_num` style. When two windows show the same buffer, the highlight follows the active window.
+
 ## example
 
 Here is the default line_num style:
