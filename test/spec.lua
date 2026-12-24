@@ -1,3 +1,4 @@
+vim.o.updatecount = 0 -- Parallel test processes must not share swap files.
 vim.api.nvim_command([[set rtp+=.]])
 
 local cwd = vim.fn.getcwd()
