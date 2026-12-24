@@ -61,7 +61,7 @@ The unique configuration options are `use_treesitter`, `chars`, `textobject`, `m
 
   The mapping is buffer-local and only active in buffers where `chunk` is enabled. Existing buffer-local mappings take precedence. Disabling `chunk` or switching to an excluded filetype removes only hlchunk's mappings.
 
-- `max_file_size` is a number, with a default of `1MB`. When the size of the opened file exceeds this value, the mod will be automatically turned off.
+- `max_file_size` is a byte limit (default: 1 MiB). If a file on disk reaches this size, hlchunk skips `chunk` highlighting and its text object only in that buffer. Other files keep working. Saving the file below the limit restores both.
 
 - `error_sign` defaults to `true`. With Tree-sitter enabled, chunks with syntax errors use `HLChunk2` instead of `HLChunk1`. To set both colors yourself:
 

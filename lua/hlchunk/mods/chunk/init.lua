@@ -19,6 +19,8 @@ local shallowCmp = chunkHelper.shallowCmp
 
 ---@class HlChunk.ChunkMetaInfo : HlChunk.MetaInfo
 ---@field task HlChunk.LoopTask | nil
+---@field task_bufnr? integer
+---@field large_files table<integer, boolean>
 ---@field pre_virt_text_list string[]
 ---@field pre_row_list number[]
 ---@field pre_virt_text_win_col_list number[]
@@ -32,6 +34,7 @@ local constructor = function(self, conf, meta)
         hl_base_name = "HLChunk",
         ns_id = api.nvim_create_namespace("chunk"),
         task = nil,
+        large_files = {},
         shiftwidth = fn.shiftwidth(),
         leftcol = fn.winsaveview().leftcol,
         pre_virt_text_list = {},
@@ -58,10 +61,32 @@ function ChunkMod:enable()
     self:render(Scope(0, 0, -1))
 end
 
+---@param bufnr integer
+---@return boolean
+function ChunkMod:shouldRender(bufnr)
+    if not BaseMod.shouldRender(self, bufnr) then
+        return false
+    end
+
+    -- Cache both outcomes: cursor events and textobject setup share the same check.
+    bufnr = bufnr == 0 and api.nvim_get_current_buf() or bufnr
+    local large = self.meta.large_files
+    if large[bufnr] == nil then
+        local path = api.nvim_buf_get_name(bufnr)
+        local ok, size = pcall(fn.getfsize, path)
+        large[bufnr] = ok and size >= self.conf.max_file_size
+        if large[bufnr] then
+            self:notify("[hlchunk.chunk] Skipping large file: " .. path, nil, { once = true })
+        end
+    end
+    return not large[bufnr]
+end
+
 function ChunkMod:stopRender()
     if self.meta.task then
         self.meta.task:stop()
         self.meta.task = nil
+        self.meta.task_bufnr = nil
     end
 end
 
@@ -183,11 +208,15 @@ function ChunkMod:render(range, opts)
             end
         end
     else
+        self.meta.task_bufnr = bufnr
         self.meta.task = LoopTask(function(vt, row, vt_win_col)
+            if self.meta.wrap_ranges[bufnr] ~= range then
+                return
+            end
             row_opts.virt_text = { { vt, text_hl } }
             row_opts.virt_text_win_col = vt_win_col
-            if row and api.nvim_buf_is_valid(range.bufnr) and api.nvim_buf_line_count(range.bufnr) > row then
-                api.nvim_buf_set_extmark(range.bufnr, self.meta.ns_id, row, 0, row_opts)
+            if row and api.nvim_buf_is_valid(bufnr) and api.nvim_buf_line_count(bufnr) > row then
+                api.nvim_buf_set_extmark(bufnr, self.meta.ns_id, row, 0, row_opts)
             end
         end, "linear", self.conf.duration, virt_text_list, row_list, virt_text_win_col_list)
         self.meta.task:start()
@@ -260,11 +289,13 @@ function ChunkMod:createAutocmd()
         group = self.meta.augroup_name,
         callback = function(event)
             self.meta.wrap_ranges[event.buf] = nil
+            self.meta.large_files[event.buf] = nil
         end,
     })
     local render_cb = function(event, opts)
         local bufnr = event.buf
-        if not api.nvim_buf_is_valid(bufnr) then
+        -- A delayed callback may run after a buffer switch or a write.
+        if api.nvim_get_current_buf() ~= bufnr or not self:shouldRender(bufnr) then
             return
         end
         local winid = api.nvim_get_current_win()
@@ -319,18 +350,27 @@ function ChunkMod:createAutocmd()
             db_render_cb_with_pre_hook(e, { lazy = false })
         end,
     })
-    api.nvim_create_autocmd({ "UIEnter", "BufWinEnter" }, {
+    local sync_textobject = self:setupTextobject()
+    api.nvim_create_autocmd({ "BufReadPost", "BufWinEnter", "BufWritePost", "BufFilePost" }, {
         group = self.meta.augroup_name,
-        callback = function()
-            -- get the file size of the current buffer
-            local ok, status = pcall(fn.getfsize, fn.expand("%"))
-            if ok and status >= self.conf.max_file_size then
-                self:notify("File is too large, chunk.nvim will not be loaded")
-                self:disable()
+        callback = function(event)
+            local bufnr = event.buf
+            local was_large = self.meta.large_files[bufnr]
+            self.meta.large_files[bufnr] = nil
+            if not self:shouldRender(bufnr) then
+                if self.meta.task_bufnr == bufnr then
+                    self:stopRender()
+                end
+                self.meta.wrap_ranges[bufnr] = nil
+                api.nvim_buf_clear_namespace(bufnr, self.meta.ns_id, 0, -1)
+            elseif was_large then
+                render_cb(event, { lazy = false })
+            end
+            if sync_textobject then
+                sync_textobject(bufnr)
             end
         end,
     })
-    self:setupTextobject()
 end
 
 -- A new setup() replaces the mod instance but reuses its augroup.
@@ -364,10 +404,12 @@ function ChunkMod:clearAutocmd()
     self:stopRender()
     api.nvim_set_decoration_provider(self.meta.ns_id, {})
     self.meta.wrap_ranges = {}
+    self.meta.large_files = {}
     clear_textobjects(self.meta.augroup_name)
     BaseMod.clearAutocmd(self)
 end
 
+---@return fun(bufnr: integer)?
 function ChunkMod:setupTextobject()
     clear_textobjects(self.meta.augroup_name)
     local textobject = self.conf.textobject
@@ -417,7 +459,7 @@ function ChunkMod:setupTextobject()
     end
 
     textobject_callbacks[self.meta.augroup_name] = select_chunk
-    api.nvim_create_autocmd({ "FileType", "BufWinEnter" }, {
+    api.nvim_create_autocmd("FileType", {
         group = self.meta.augroup_name,
         callback = function(event)
             sync(event.buf)
@@ -426,6 +468,7 @@ function ChunkMod:setupTextobject()
     for _, bufnr in ipairs(api.nvim_list_bufs()) do
         sync(bufnr)
     end
+    return sync
 end
 
 return ChunkMod
