@@ -61,7 +61,7 @@ local default_conf = {
 
   按键只在启用 `chunk` 的 buffer 中生效，已有的局部映射优先。关闭 `chunk` 或切换到被排除的文件类型时，只移除 hlchunk 自己设置的映射。
 
-- `max_file_size` 是一个数字，默认为 `1MB`，当打开的文件大小超过这个值时，将自动关闭该 mod
+- `max_file_size` 按字节设置，默认为 1 MiB。磁盘上的文件达到这个大小时，只有该 buffer 会暂停 `chunk` 高亮和文本对象映射，其他文件不受影响。将文件缩小并保存到阈值以下后，两者会自动恢复。
 
 - `error_sign` 默认为 `true`。启用 Tree-sitter 后，普通代码块使用 `HLChunk1`，有语法错误的代码块使用 `HLChunk2`。你可以分别指定这两种颜色：
 
