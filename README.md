@@ -158,8 +158,27 @@ If you feel boring to set the indent width manually, you can use [autoindent.nvi
 
 ## command
 
-Sometimes (e.g., for performance reasons), you may want to manually disable a certain mod, you can follow the rules below: enter `DisableHLxxxx`, replacing `xxxx` with the name of the mod you want to disable, for example, to disable `chunk`, you can enter `DisableHLchunk`.
+Each mod enabled in `setup()` registers three global commands. Disabling a mod with a command leaves its commands available so you can turn it back on.
 
-Similarly, to enable a mod, enter `EnableHLxxxx`.
+| Mod | Enable | Disable | Toggle |
+| --- | --- | --- | --- |
+| `chunk` | `:EnableHLChunk` | `:DisableHLChunk` | `:ToggleHLChunk` |
+| `indent` | `:EnableHLIndent` | `:DisableHLIndent` | `:ToggleHLIndent` |
+| `blank` | `:EnableHLBlank` | `:DisableHLBlank` | `:ToggleHLBlank` |
+| `line_num` | `:EnableHLLineNum` | `:DisableHLLineNum` | `:ToggleHLLineNum` |
 
-However, for mods with `enable` set to `false`, the plugin itself will not create a user command (because there is no need).
+For example, to toggle chunk highlighting with one key mapping:
+
+```lua
+vim.keymap.set("n", "<leader>uc", "<cmd>ToggleHLChunk<CR>", { desc = "Toggle chunk highlighting" })
+```
+
+## Contributing
+
+Contributions are welcome. The repo ships a lightweight pre-commit hook that runs `selene` and `stylua --check` on staged Lua files. Enable it once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Before opening a PR, run `make selene && make stylua && make test` locally. See [AGENTS.md](AGENTS.md) for the project map and [ARCHITECTURE.md](ARCHITECTURE.md) for the module layout.

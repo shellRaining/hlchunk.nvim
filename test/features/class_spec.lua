@@ -57,7 +57,7 @@ describe("ChunkConf class", function()
             left_bottom = "┗",
             right_arrow = "━",
         }
-        user_textobject = "ic"
+        user_textobject = { keymap = "ic", desc = "scope" }
         user_max_file_size = 10 * 1024 * 1024
         user_error_sign = true
         user_duration = 300
@@ -82,7 +82,7 @@ describe("ChunkConf class", function()
         assert.equals(actual.style, user_style)
         assert.equals(actual.use_treesitter, user_use_treesitter)
         assert.are.same(actual.chars, user_chars)
-        assert.equals(actual.textobject, user_textobject)
+        assert.are.same(actual.textobject, user_textobject)
         assert.equals(actual.max_file_size, user_max_file_size)
         assert.equals(actual.error_sign, user_error_sign)
         assert.equals(actual.duration, user_duration)

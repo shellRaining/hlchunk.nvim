@@ -12,11 +12,12 @@ The default configuration of this mod is as follows:
 local default_conf = {
     priority = 15,
     style = {
-        { fg = "#806d9c" },
-        { fg = "#c21f30" },
+        { fg = "#806d9c", default = true },
+        { fg = "#c21f30", default = true },
     },
     use_treesitter = true,
     chars = {
+        left_arrow = "─",
         horizontal_line = "─",
         vertical_line = "│",
         left_top = "╭",
@@ -26,30 +27,41 @@ local default_conf = {
     textobject = "",
     max_file_size = 1024 * 1024,
     error_sign = true,
+    straight = false,
     -- animation related
     duration = 200,
     delay = 300,
 }
 ```
 
-The unique configuration options are `use_treesitter`, `chars`, `textobject`, `max_file_size`,  `error_sign`, `duration` and `delay`
+The unique configuration options are `use_treesitter`, `chars`, `textobject`, `max_file_size`, `error_sign`, `duration`, `delay` and `straight`
 
 - `use_treesitter` is used to control whether to use treesitter to highlight code blocks. The default is true.
   If this field is set to true, it finds the matching node type by searching the tree nodes from bottom to top to obtain the corresponding chunk range. If set to false, it will use Vim's `searchpair` to find the nearest braces to infer the position (which is why it cannot be used normally in scripting languages like Python). And after `v1.2.1`, it's no longer recommended to use `treesitter` to get indent.
 
-- `chars` is a table, where the characters in it are used to render the chunk. This table contains five parts:
+- `chars` is a table, where the characters in it are used to render the chunk. This table contains six parts:
 
+  - `left_arrow`: the last character of the top connector, next to the code (default: `─`). It is not used when `straight = true`.
   - horizontal_line
   - vertical_line
   - left_top
   - left_bottom
   - right_arrow
 
-- `textobject` is a string, which is empty by default. It is used to specify which string to use to represent the textobject. For example, I use `ic`, which stands for `inner chunk`, and you can modify it to other convenient characters.
+- `textobject` is disabled by default. Set `textobject = "ic"` to select a chunk with `vic` or yank it with `yic`. To add a description for tools such as which-key, use a table with `keymap` and an optional `desc`:
+
+  ```lua
+  textobject = {
+      keymap = "ic",
+      desc = "inner chunk",
+  },
+  ```
+
+  The mapping is buffer-local and only active in buffers where `chunk` is enabled. Existing buffer-local mappings take precedence. Disabling `chunk` or switching to an excluded filetype removes only hlchunk's mappings.
 
 - `max_file_size` is a number, with a default of `1MB`. When the size of the opened file exceeds this value, the mod will be automatically turned off.
 
-- `error_sign` is a boolean value, which is true by default. If you use treesitter to highlight code blocks, when there is an error in the code block, it will set the color of the chunk to maple red (or another color of your choice). To enable this option, the style should have two colors, and the default style is:
+- `error_sign` defaults to `true`. With Tree-sitter enabled, chunks with syntax errors use `HLChunk2` instead of `HLChunk1`. To set both colors yourself:
 
   ```lua
   style = {
@@ -62,9 +74,11 @@ The unique configuration options are `use_treesitter`, `chars`, `textobject`, `m
 
 - `delay` is a number, with a default of `300` ms. It is used to control the delay of the animation. If set to `0`, animation will be removed.
 
+- `straight` is a boolean value, which is false by default. When set to true, the chunk is rendered as a straight vertical line aligned to the block's indentation level, without the curved top (`╭─`) and bottom (`╰─>`) connectors. This gives a simpler, indent-guide-like appearance.
+
 For the general configurations (mentioned in the [README](../../README.md)), only a few need special attention:
 
-- `style` is a string or a Lua table. If it is a string, it must be a hexadecimal RGB string. If it is a table, it accepts one or two strings representing hexadecimal colors. If table only contain one item, only one color will be used to render the chunk. If there are two, the first color will be used to render the normal chunk, and the second color will be used to render the erroneous chunk.
+- `style` accepts a hex color, a list of colors, or a list of highlight definitions. If you omit it, hlchunk keeps `HLChunk1` and `HLChunk2` from your colorscheme and supplies a default for each missing group. A color you set in `style` overrides the colorscheme unless you include `default = true` in that entry.
 
 In addition, you can use the following configuration to dynamically switch the color of the chunk, which is to solve this [issue](https://github.com/shellRaining/hlchunk.nvim/issues/46):
 
@@ -91,6 +105,7 @@ The following is the default chunk style, Its configuration is:
 ```lua
 chunk = {
     chars = {
+        left_arrow = "─",
         horizontal_line = "─",
         vertical_line = "│",
         left_top = "╭",
@@ -108,6 +123,7 @@ chunk = {
 ```lua
 chunk = {
     chars = {
+        left_arrow = "─",
         horizontal_line = "─",
         vertical_line = "│",
         left_top = "┌",

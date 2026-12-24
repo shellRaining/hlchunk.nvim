@@ -1,0 +1,66 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Neovim ${{ matrix.nvim }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        nvim: [stable, nightly]
+    continue-on-error: ${{ matrix.nvim == 'nightly' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install official Neovim build
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NVIM_TAG: ${{ matrix.nvim }}
+        run: |
+          archive=nvim-linux-x86_64.tar.gz
+          digest=$(gh api "repos/neovim/neovim/releases/tags/$NVIM_TAG" \
+            --jq '.assets[] | select(.name == "nvim-linux-x86_64.tar.gz") | .digest')
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/neovim/neovim/releases/download/$NVIM_TAG/$archive" -o "$archive"
+          echo "${digest#sha256:}  $archive" | sha256sum --check
+          tar -xzf "$archive"
+          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Check Neovim version
+        run: |
+          nvim --version
+          nvim --headless -u NONE -i NONE -c "if !has('nvim-0.10') | cquit 1 | endif" -c 'qa!'
+
+      - name: Cache vendor
+        uses: actions/cache@v4
+        with:
+          path: .ci/vendor
+          key: vendor-${{ hashFiles('Makefile') }}
+
+      - name: Fetch dependencies
+        run: make dependencies
+
+      - name: Run tests
+        run: make test
+
+      - name: Upload artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log-${{ matrix.nvim }}
+          path: |
+            .ci/vendor/**/log
+            **/*.log
+          if-no-files-found: ignore
+          retention-days: 7

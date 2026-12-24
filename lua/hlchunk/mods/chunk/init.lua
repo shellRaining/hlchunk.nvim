@@ -51,10 +51,8 @@ end
 ---@overload fun(conf?: HlChunk.UserChunkConf, meta?: HlChunk.MetaInfo): HlChunk.ChunkMod
 local ChunkMod = class(BaseMod, constructor)
 
--- chunk_mod can use text object, so add a new function extra to handle it
 function ChunkMod:enable()
     BaseMod.enable(self)
-    self:extra()
     self:render(Scope(0, 0, -1))
 end
 
@@ -72,16 +70,36 @@ function ChunkMod:updatePreState(virt_text_list, row_list, virt_text_win_col_lis
     self.meta.pre_is_error = is_error
 end
 
+---@param width number
+---@param corner string
+---@param line string
+---@param arrow string
+---@return string
+local function connector(width, corner, line, arrow)
+    if width == 1 then
+        return corner
+    end
+    return corner .. line:rep(width - 2) .. arrow
+end
+
 function ChunkMod:get_chunk_data(range, virt_text_list, row_list, virt_text_win_col_list)
+    -- enable() passes an empty range to clear the initial highlight.
+    if range.finish < range.start then
+        return
+    end
+    local glyphs = self.conf.chars
     local beg_blank_len = cFunc.get_indent(range.bufnr, range.start)
     local end_blank_len = cFunc.get_indent(range.bufnr, range.finish)
-    local start_col = math.max(math.min(beg_blank_len, end_blank_len) - self.meta.shiftwidth, 0)
+    local start_col
+    if self.conf.straight then
+        start_col = math.max(math.min(beg_blank_len, end_blank_len), 0)
+    else
+        start_col = math.max(math.min(beg_blank_len, end_blank_len) - self.meta.shiftwidth, 0)
+    end
 
-    if beg_blank_len > 0 then
+    if not self.conf.straight and beg_blank_len > 0 then
         local virt_text_len = beg_blank_len - start_col
-        local beg_virt_text = self.conf.chars.left_top
-            .. self.conf.chars.horizontal_line:rep(virt_text_len - 2)
-            .. self.conf.chars.left_arrow
+        local beg_virt_text = connector(virt_text_len, glyphs.left_top, glyphs.horizontal_line, glyphs.left_arrow)
         local virt_text, virt_text_win_col = chunkHelper.calc(beg_virt_text, start_col, self.meta.leftcol)
         local char_list = fn.reverse(utf8Split(virt_text))
         vim.list_extend(virt_text_list, char_list)
@@ -92,7 +110,7 @@ function ChunkMod:get_chunk_data(range, virt_text_list, row_list, virt_text_win_
     local mid_char_nums = range.finish - range.start - 1
     vim.list_extend(row_list, rangeFromTo((range.start + 1), (range.finish - 1)))
     vim.list_extend(virt_text_win_col_list, vim.fn["repeat"]({ start_col - self.meta.leftcol }, mid_char_nums))
-    local mid = self.conf.chars.vertical_line:rep(mid_char_nums)
+    local mid = glyphs.vertical_line:rep(mid_char_nums)
     local chars
     if start_col - self.meta.leftcol < 0 then
         chars = vim.fn["repeat"]({ "" }, mid_char_nums)
@@ -108,11 +126,9 @@ function ChunkMod:get_chunk_data(range, virt_text_list, row_list, virt_text_win_
     end
     vim.list_extend(virt_text_list, chars)
 
-    if end_blank_len > 0 then
+    if not self.conf.straight and end_blank_len > 0 then
         local virt_text_len = end_blank_len - start_col
-        local end_virt_text = self.conf.chars.left_bottom
-            .. self.conf.chars.horizontal_line:rep(virt_text_len - 2)
-            .. self.conf.chars.right_arrow
+        local end_virt_text = connector(virt_text_len, glyphs.left_bottom, glyphs.horizontal_line, glyphs.right_arrow)
         local virt_text, virt_text_win_col = chunkHelper.calc(end_virt_text, start_col, self.meta.leftcol)
         local char_list = utf8Split(virt_text)
         vim.list_extend(virt_text_list, char_list)
@@ -166,7 +182,7 @@ function ChunkMod:render(range, opts)
         self.meta.task = LoopTask(function(vt, row, vt_win_col)
             row_opts.virt_text = { { vt, text_hl } }
             row_opts.virt_text_win_col = vt_win_col
-            if api.nvim_buf_is_valid(range.bufnr) and api.nvim_buf_line_count(range.bufnr) > row then
+            if row and api.nvim_buf_is_valid(range.bufnr) and api.nvim_buf_line_count(range.bufnr) > row then
                 api.nvim_buf_set_extmark(range.bufnr, self.meta.ns_id, row, 0, row_opts)
             end
         end, "linear", self.conf.duration, virt_text_list, row_list, virt_text_win_col_list)
@@ -243,14 +259,51 @@ function ChunkMod:createAutocmd()
             end
         end,
     })
+    self:setupTextobject()
 end
 
-function ChunkMod:extra()
+-- A new setup() replaces the mod instance but reuses its augroup.
+local textobject_callbacks = {} ---@type table<string, fun()>
+
+---@param bufnr integer
+---@param callback fun()
+local function remove_textobject(bufnr, callback)
+    for _, mode in ipairs({ "x", "o" }) do
+        for _, mapping in ipairs(api.nvim_buf_get_keymap(bufnr, mode)) do
+            -- Leave user mappings alone, including replacements made after setup().
+            if mapping.callback == callback then
+                vim.keymap.del(mode, mapping.lhs, { buffer = bufnr })
+            end
+        end
+    end
+end
+
+---@param group string
+local function clear_textobjects(group)
+    local callback = textobject_callbacks[group]
+    if callback then
+        for _, bufnr in ipairs(api.nvim_list_bufs()) do
+            remove_textobject(bufnr, callback)
+        end
+        textobject_callbacks[group] = nil
+    end
+end
+
+function ChunkMod:clearAutocmd()
+    clear_textobjects(self.meta.augroup_name)
+    BaseMod.clearAutocmd(self)
+end
+
+function ChunkMod:setupTextobject()
+    clear_textobjects(self.meta.augroup_name)
     local textobject = self.conf.textobject
-    if #textobject == 0 then
+    local keymap = type(textobject) == "string" and textobject or textobject.keymap
+    if not keymap or keymap == "" then
         return
     end
-    vim.keymap.set({ "x", "o" }, textobject, function()
+    local desc = type(textobject) == "table" and textobject.desc or nil
+
+    local function select_chunk()
         local pos = api.nvim_win_get_cursor(0)
         local retcode, cur_chunk_range = chunkHelper.get_chunk_range({
             pos = { bufnr = 0, row = pos[1] - 1, col = pos[2] },
@@ -270,7 +323,35 @@ function ChunkMod:extra()
         api.nvim_win_set_cursor(0, { s_row, 0 })
         vim.cmd("normal! V")
         api.nvim_win_set_cursor(0, { e_row, 0 })
-    end)
+    end
+
+    local function sync(bufnr)
+        if not api.nvim_buf_is_loaded(bufnr) then
+            return
+        end
+        if not self:shouldRender(bufnr) then
+            remove_textobject(bufnr, select_chunk)
+            return
+        end
+        api.nvim_buf_call(bufnr, function()
+            for _, mode in ipairs({ "x", "o" }) do
+                if fn.maparg(keymap, mode, false, true).buffer ~= 1 then
+                    vim.keymap.set(mode, keymap, select_chunk, { buffer = bufnr, desc = desc })
+                end
+            end
+        end)
+    end
+
+    textobject_callbacks[self.meta.augroup_name] = select_chunk
+    api.nvim_create_autocmd({ "FileType", "BufWinEnter" }, {
+        group = self.meta.augroup_name,
+        callback = function(event)
+            sync(event.buf)
+        end,
+    })
+    for _, bufnr in ipairs(api.nvim_list_bufs()) do
+        sync(bufnr)
+    end
 end
 
 return ChunkMod

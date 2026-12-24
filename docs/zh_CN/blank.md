@@ -2,7 +2,7 @@
 
 ## blank 可以用来做什么
 
-我们代码的缩进一般是由空格或者 tab 组成的，因此可以在这些空位上动一些手脚，比如添加特殊字符表示这是一个空格，或者添加背景颜色，做出彩虹的效果。这个 mod 实质上继承自 indent，重写了 render 方法而已。
+`blank` 用字符或背景色填充行首缩进，每层可以设置不同的样式。比如 `shiftwidth = 4` 时，6 个空格中前 4 列使用第一层样式，后 2 列使用第二层样式。如果同时启用 `indent`，缩进线默认显示在填充字符上方。
 
 ## 配置项
 
@@ -15,7 +15,7 @@ local default_conf = {
 }
 ```
 
-`chars` 是一个 lua 表，其中的字符用来指示如何渲染 blank 字符，你可以设置为下面这样，来循环使用这些字符（尽管这样设置并不会很好看）：
+`chars` 中的字符按缩进层级循环使用。即使只用一个字符，也要写成列表，比如 `chars = { "·" }`。Tab 按实际显示宽度填充。
 
 ```lua
 chars = {
@@ -28,7 +28,7 @@ chars = {
 },
 ```
 
-`style` 继承自 indent，因此和 indent 的颜色实际上是一样的，并且配置方式一样。详情见 [indent](./indent.md)
+`blank` 的 `style` 配置方式与 [indent](./indent.md) 相同。不设置 `style` 时，优先使用主题定义的 `HLBlank1`，否则跟随当前主题的 `Whitespace`。
 
 ## example
 
@@ -38,11 +38,9 @@ chars = {
 
 ```lua
 blank = {
+    enable = true,
     chars = {
         "․",
-    },
-    style = {
-        { vim.fn.synIDattr(vim.fn.synIDtrans(vim.fn.hlID("Whitespace")), "fg", "gui"), "" },
     },
 },
 ```

@@ -1,0 +1,6 @@
+std = "neovim"
+
+[lints]
+# warning-level so issues surface without blocking; promote to "deny" once stable
+multiple_statements = "warn"
+unused_variable = "warn"

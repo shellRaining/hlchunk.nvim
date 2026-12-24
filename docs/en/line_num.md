@@ -10,7 +10,7 @@ The default configuration of this mod is:
 
 ```lua
 local default_conf = {
-    style = "#806d9c",
+    style = { { fg = "#806d9c", default = true } },
     priority = 10,
     use_treesitter = false,
 }
@@ -18,7 +18,9 @@ local default_conf = {
 
 The unique configuration item is use_treesitter, which works the same as the same item in chunk. See details in [chunk](./chunk.md).
 
-Just like chunk, we need to pay extra attention to the common configuration "style": it only accepts a string representing a hexadecimal color to indicate the color of line numbers.
+If you omit `style`, hlchunk uses your colorscheme's `HLLineNum1` or falls back to `#806d9c`. Set `style` to a hex color to override the colorscheme.
+
+Enable `cursorline` and include `number` in `cursorlineopt` (or use `both`) to keep Neovim's `CursorLineNr` color on the current line. The rest of the block keeps the `line_num` style. When two windows show the same buffer, the highlight follows the active window.
 
 ## example
 

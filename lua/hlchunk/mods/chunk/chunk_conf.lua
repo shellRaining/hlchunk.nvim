@@ -1,28 +1,34 @@
 local class = require("hlchunk.utils.class")
 local BaseConf = require("hlchunk.mods.base_mod.base_conf")
 
+---@class HlChunk.Textobject
+---@field keymap string
+---@field desc? string
+
 ---@class HlChunk.UserChunkConf : HlChunk.UserBaseConf
 ---@field use_treesitter? boolean
 ---@field chars? table<string, string>
----@field textobject? string
+---@field textobject? string|HlChunk.Textobject
 ---@field max_file_size? number
 ---@field error_sign? boolean
+---@field straight? boolean
 
 ---@class HlChunk.ChunkConf : HlChunk.BaseConf
 ---@field use_treesitter boolean
 ---@field chars table<string, string>
----@field textobject string
+---@field textobject string|HlChunk.Textobject
 ---@field max_file_size number
 ---@field error_sign boolean
 ---@field duration number
 ---@field delay number
+---@field straight boolean
 ---@overload fun(conf?: table): HlChunk.ChunkConf
 local ChunkConf = class(BaseConf, function(self, conf)
     local default_conf = {
         priority = 15,
         style = {
-            { fg = "#806d9c" },
-            { fg = "#c21f30" },
+            { fg = "#806d9c", default = true },
+            { fg = "#c21f30", default = true },
         },
         use_treesitter = true,
         chars = {
@@ -36,6 +42,7 @@ local ChunkConf = class(BaseConf, function(self, conf)
         textobject = "",
         max_file_size = 1024 * 1024,
         error_sign = true,
+        straight = false,
         duration = 200,
         delay = 300,
     }
@@ -50,6 +57,7 @@ local ChunkConf = class(BaseConf, function(self, conf)
     self.error_sign = conf.error_sign
     self.duration = conf.duration
     self.delay = conf.delay
+    self.straight = conf.straight
 end)
 
 return ChunkConf
