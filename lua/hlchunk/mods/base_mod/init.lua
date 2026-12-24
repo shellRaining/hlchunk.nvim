@@ -171,12 +171,14 @@ function BaseMod:createAutocmd()
                     if changes.topline ~= 0 then
                         api.nvim_exec_autocmds("User", {
                             pattern = "WinScrolledY",
+                            modeline = false,
                             data = { winid = winid, buf = bufnr },
                         })
                     end
                     if changes.leftcol ~= 0 then
                         api.nvim_exec_autocmds("User", {
                             pattern = "WinScrolledX",
+                            modeline = false,
                             data = { winid = winid, buf = bufnr },
                         })
                     end
