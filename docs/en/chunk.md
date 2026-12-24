@@ -48,6 +48,8 @@ The unique configuration options are `use_treesitter`, `chars`, `textobject`, `m
   - left_bottom
   - right_arrow
 
+  With `:set wrap breakindent`, the vertical guide can continue on wrapped lines inside the block. It only uses space reserved for indentation in that window. Corners and arrows never repeat. If there isn't enough room, or if you customize `showbreak` or `breakindentopt`, hlchunk leaves the continuation alone.
+
 - `textobject` is disabled by default. Set `textobject = "ic"` to select a chunk with `vic` or yank it with `yic`. To add a description for tools such as which-key, use a table with `keymap` and an optional `desc`:
 
   ```lua

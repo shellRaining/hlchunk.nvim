@@ -23,6 +23,7 @@ local shallowCmp = chunkHelper.shallowCmp
 ---@field pre_row_list number[]
 ---@field pre_virt_text_win_col_list number[]
 ---@field pre_is_error boolean
+---@field wrap_ranges table<integer, HlChunk.Scope>
 
 local constructor = function(self, conf, meta)
     local default_meta = {
@@ -37,6 +38,7 @@ local constructor = function(self, conf, meta)
         pre_row_list = {},
         pre_virt_text_win_col_list = {},
         pre_is_error = false,
+        wrap_ranges = {},
     }
 
     BaseMod.init(self, conf, meta)
@@ -148,8 +150,10 @@ function ChunkMod:render(range, opts)
     local virt_text_win_col_list = {}
     self:get_chunk_data(range, virt_text_list, row_list, virt_text_win_col_list)
 
+    local bufnr = range.bufnr == 0 and api.nvim_get_current_buf() or range.bufnr
     if
         opts.lazy
+        and self.meta.wrap_ranges[bufnr]
         and shallowCmp(virt_text_list, self.meta.pre_virt_text_list)
         and shallowCmp(row_list, self.meta.pre_row_list)
         and shallowCmp(virt_text_win_col_list, self.meta.pre_virt_text_win_col_list)
@@ -161,6 +165,7 @@ function ChunkMod:render(range, opts)
     self:stopRender()
     self:updatePreState(virt_text_list, row_list, virt_text_win_col_list, opts.error)
     self:clear(Scope(range.bufnr, 0, api.nvim_buf_line_count(range.bufnr)))
+    self.meta.wrap_ranges[bufnr] = range.finish > range.start and range or nil
 
     local row_opts = {
         virt_text_pos = "overlay",
@@ -189,8 +194,74 @@ function ChunkMod:render(range, opts)
     end
 end
 
+-- A persistent repeat flag would also draw over text in other windows showing this buffer.
+---@param win integer
+---@param buf integer
+---@param top integer
+---@param bot integer
+function ChunkMod:drawWrappedGuides(win, buf, top, bot)
+    local range = self.meta.wrap_ranges[buf]
+    if not range or top >= range.finish or bot <= range.start then
+        return
+    end
+    local wo = vim.wo[win]
+    if not wo.wrap or not wo.breakindent or wo.breakindentopt ~= "" or wo.showbreak ~= "" then
+        return
+    end
+    if wo.list and not wo.listchars:find("tab:", 1, true) then
+        return
+    end
+
+    local first = math.max(top, range.start + 1)
+    local last = math.min(bot, range.finish - 1, api.nvim_buf_line_count(buf) - 1)
+    if first > last then
+        return
+    end
+    local height = api.nvim_win_text_height(win, { start_row = first, end_row = last })
+    if height.all - height.fill <= last - first + 1 then
+        return
+    end
+
+    -- With default 'breakindentopt', Neovim reserves at least 20 columns for text.
+    local info = fn.getwininfo(win)[1]
+    local limit = info.width - info.textoff - 20
+    local glyph = self.conf.chars.vertical_line
+    if limit <= 0 or api.nvim_strwidth(glyph) ~= 1 then
+        return
+    end
+
+    -- Only mirror visible, already drawn marks, never the corners or pending animation steps.
+    local ns = self.meta.ns_id
+    for _, mark in ipairs(api.nvim_buf_get_extmarks(buf, ns, { first, 0 }, { last, -1 }, { details = true })) do
+        local row, opts = mark[2], mark[4]
+        local col = opts.virt_text_win_col
+        local text = opts.virt_text and opts.virt_text[1]
+        if col and col < limit and text and text[1] == glyph and col < cFunc.get_indent(buf, row) then
+            api.nvim_buf_set_extmark(buf, ns, row, 0, {
+                ephemeral = true,
+                virt_text = opts.virt_text,
+                virt_text_win_col = col,
+                virt_text_repeat_linebreak = true,
+                hl_mode = "combine",
+                priority = opts.priority,
+            })
+        end
+    end
+end
+
 function ChunkMod:createAutocmd()
     BaseMod.createAutocmd(self)
+    api.nvim_set_decoration_provider(self.meta.ns_id, {
+        on_win = function(_, win, buf, top, bot)
+            self:drawWrappedGuides(win, buf, top, bot)
+        end,
+    })
+    api.nvim_create_autocmd("BufWipeout", {
+        group = self.meta.augroup_name,
+        callback = function(event)
+            self.meta.wrap_ranges[event.buf] = nil
+        end,
+    })
     local render_cb = function(event, opts)
         local bufnr = event.buf
         if not api.nvim_buf_is_valid(bufnr) then
@@ -211,6 +282,7 @@ function ChunkMod:createAutocmd()
             self:render(range, { error = false, lazy = opts.lazy })
         elseif ret_code == CHUNK_RANGE_RET.NO_CHUNK then
             self:updatePreState({}, {}, {}, false)
+            self.meta.wrap_ranges[bufnr] = nil
             if self.meta ~= nil and self.meta.task ~= nil then
                 self.meta.task:stop()
             end
@@ -289,6 +361,9 @@ local function clear_textobjects(group)
 end
 
 function ChunkMod:clearAutocmd()
+    self:stopRender()
+    api.nvim_set_decoration_provider(self.meta.ns_id, {})
+    self.meta.wrap_ranges = {}
     clear_textobjects(self.meta.augroup_name)
     BaseMod.clearAutocmd(self)
 end
