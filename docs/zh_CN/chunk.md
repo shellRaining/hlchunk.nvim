@@ -48,6 +48,8 @@ local default_conf = {
   - left_bottom
   - right_arrow
 
+  用 `:set wrap breakindent` 开启自动换行和续行缩进后，代码块中间的竖线会在续行的缩进空白处延伸，首尾的拐角和箭头不会重复。每个窗口单独判断。空间不足，或设置了 `showbreak`、`breakindentopt` 时，插件不在续行补线，以免盖住正文。
+
 - `textobject` 默认不绑定按键。设置 `textobject = "ic"` 后，可以用 `vic` 选中当前代码块，或用 `yic` 复制。如果想让 which-key 等插件显示按键说明，也可以传入一个 Lua 表，`desc` 可省略：
 
   ```lua
